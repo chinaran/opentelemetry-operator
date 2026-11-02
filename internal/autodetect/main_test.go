@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -325,6 +326,7 @@ func TestDetectClusterRBACPermissionsBasedOnAvailableClusterRoles(t *testing.T) 
 			// These settings can be gotten from env vars
 			t.Setenv(autodetectutils.NAMESPACE_ENV_VAR, tt.namespace)
 			t.Setenv(autodetectutils.SA_ENV_VAR, tt.serviceAccount)
+			withoutNamespaceFile(t)
 
 			server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
 			defer server.Close()
@@ -346,6 +348,16 @@ func TestDetectClusterRBACPermissionsBasedOnAvailableClusterRoles(t *testing.T) 
 			}
 		})
 	}
+}
+
+// withoutNamespaceFile points the namespace lookup at a file that does not exist, so that
+// the result does not depend on a service account token mounted into the test environment
+// (e.g. when the tests run inside a Kubernetes pod).
+func withoutNamespaceFile(t *testing.T) {
+	t.Helper()
+	orig := autodetectutils.NamespaceFilePath
+	autodetectutils.NamespaceFilePath = filepath.Join(t.TempDir(), "namespace")
+	t.Cleanup(func() { autodetectutils.NamespaceFilePath = orig })
 }
 
 func TestCertManagerAvailability(t *testing.T) {

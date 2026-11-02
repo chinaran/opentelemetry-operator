@@ -14,13 +14,17 @@ const (
 	NAMESPACE_FILE_PATH = "/var/run/secrets/kubernetes.io/serviceaccount/namespace"
 )
 
+// NamespaceFilePath is the file GetOperatorNamespace falls back to when NAMESPACE_ENV_VAR is not set.
+// It is a variable so that tests can point it somewhere else.
+var NamespaceFilePath = NAMESPACE_FILE_PATH
+
 func GetOperatorNamespace() (string, error) {
 	namespace := os.Getenv(NAMESPACE_ENV_VAR)
 	if namespace != "" {
 		return namespace, nil
 	}
 
-	nsBytes, err := os.ReadFile(NAMESPACE_FILE_PATH)
+	nsBytes, err := os.ReadFile(NamespaceFilePath)
 	if err != nil {
 		return "", err
 	}
